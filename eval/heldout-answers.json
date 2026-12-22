@@ -1,0 +1,169 @@
+[
+ {
+  "q": "How are the token IDs cut off when computing log-likelihoods in my own model?",
+  "expect": [
+   "model_guide.md#interface"
+  ],
+  "cited": [
+   "model_guide.md#interface"
+  ],
+  "answer": "The token IDs are cut off by removing the last token of the target, because the model's predictions are only considered up to but not past that final target token [2]. This is done by slicing the logits, specifically by using `[:, -len(continuation_enc):, :self.vocab_size]` to remove the context half and only keep the continuation tokens [2]. Additionally, the input is sliced by `inp[:, :-1]` to delete the last token [2]."
+ },
+ {
+  "q": "Where do I register a new API model so the command line can find it?",
+  "expect": [
+   "API_guide.md#best-practices"
+  ],
+  "cited": [
+   "model_guide.md#registration",
+   "API_guide.md#best-practices",
+   "model_guide.md#in-your_projectpyprojecttoml",
+   "model_guide.md#registering-a-backend-from-an-external-package-plugins"
+  ],
+  "answer": "To register a new API model, you need to use the `@register_model` decorator [1] and import your model in `lm_eval/models/__init__.py` [1][2]. Additionally, for unpublished modules, you can use the `--plugins` option to import them [4]. You can also declare an `lm_eval.models` entry point in your package [4][5]. \n\nExample:\n```python\nfrom lm_eval.api.registry import register_model\n\n@register_model(\"<name1>\", \"<name2>\")\nclass MyCustomLM(LM):\n```"
+ },
+ {
+  "q": "How do I limit how many requests are sent to an API at the same time?",
+  "expect": [
+   "API_guide.md#templateapi-arguments"
+  ],
+  "cited": [
+   "API_guide.md#templateapi-arguments"
+  ],
+  "answer": "You can limit the number of concurrent requests to an API by setting the `num_concurrent` argument when initializing a `TemplateAPI` instance [2]. This determines the number of concurrent requests to make to the API, with a default of 1 for sequential processing. \n\nExample:\n```python\nclass MyAPIModel(TemplateAPI):\n    def __init__(self, **kwargs):\n        super().__init__(\n            model=\"my-model\",\n            base_url=\"https://api.mymodel.com/v1/completions\",\n            num_concurrent=5,  # Set the number of concurrent requests\n            **kwargs\n        )\n```"
+ },
+ {
+  "q": "What tool do I use to check that my few-shot examples look right after adding a task?",
+  "expect": [
+   "new_task_guide.md#checking-validity"
+  ],
+  "cited": [
+   "new_task_guide.md#checking-validity"
+  ],
+  "answer": "You use the `python -m scripts.write_out` command to check that your few-shot examples look right after adding a task [1]. This command generates a file that you can then manually inspect to ensure the few-shot examples appear as intended [1]."
+ },
+ {
+  "q": "Can I load a dataset that is not on the Hugging Face Hub, stored as CSV files?",
+  "expect": [
+   "new_task_guide.md#using-local-datasets"
+  ],
+  "cited": [
+   "new_task_guide.md#using-local-datasets"
+  ],
+  "answer": "Yes, you can load a local dataset [2]. To load a local dataset stored as CSV files, you can specify the data files in the `dataset_kwargs` field. However, the passages do not provide an example for CSV files. They do provide examples for JSON and arrow files [2]. \n\nFor JSON files, you would use:\n```yaml\ndataset_path: json\ndataset_name: null\ndataset_kwargs:\n  data_files: /path/to/my/json\n```\nYou would need to replace `json` and `/path/to/my/json` with the appropriate values for your CSV files. \n\nNote that the `dataset_path` should be a loader that can handle your file type. The Hugging Face `datasets` library supports various loaders, including `csv` [2]. \n\nSo, for CSV files, you would use:\n```yaml\ndataset_path: csv\ndataset_name: null\ndataset_kwargs:\n  data_files: /path/to/my/csv\n```"
+ },
+ {
+  "q": "How do I make several different filtering steps run on the same model outputs?",
+  "expect": [
+   "task_guide.md#multiple-filter-pipelines"
+  ],
+  "cited": [
+   "task_guide.md#multiple-filter-pipelines"
+  ],
+  "answer": "To run multiple filter pipelines on the same model outputs, you can define multiple filters in your YAML file, each with its own name and list of filters to apply in sequence [1]. For example:\n\n```yaml\nfilter_list:\n  - name: \"score-first\"\n    filter:\n      - function: \"regex\"\n        regex_pattern: \"The answer is (\\\\-?[0-9\\\\.\\\\,]*[0-9]+)\"\n      - function: \"take_first\"\n  - name: \"maj@64\"\n    filter:\n      - function: \"regex\"\n        regex_pattern: \"The answer is (\\\\-?[0-9\\\\.\\\\,]*[0-9]+)\"\n      - function: \"majority_vote\"\n      - function: \"take_first\"\n  - name: \"maj@8\"\n    filter:\n      - function: \"take_first_k\"\n        k: 8\n      - function: \"regex\"\n        regex_pattern: \"The answer is (\\\\-?[0-9\\\\.\\\\,]*[0-9]+)\"\n      - function: \"majority_vote\"\n      - function: \"take_first\"\n```\n\nThis allows you to apply different filtering steps to the same model outputs, as shown in the example with \"score-first\", \"maj@64\", and \"maj@8\" filters [1]."
+ },
+ {
+  "q": "Can I call my own Python code from inside a YAML task file?",
+  "expect": [
+   "task_guide.md#embedded-python-code"
+  ],
+  "cited": [
+   "new_task_guide.md#configuring-python-classes"
+  ],
+  "answer": "Yes, you can call your own Python code from inside a YAML task file [2]. You can register a task by making a YAML with the name of the task in `task` and the class object in `class` using the `!function` prefix. \n\n```yaml\ntask: squadv2\nclass: !function task.SQuAD2\n```"
+ },
+ {
+  "q": "How do I register a new multiple choice metric?",
+  "expect": [
+   "task_guide.md#adding-a-multiple-choice-metric"
+  ],
+  "cited": [
+   "task_guide.md#adding-a-multiple-choice-metric",
+   "plugins.md#metrics-need-their-decorator"
+  ],
+  "answer": "To register a new multiple choice metric, you need to:\n1. register a metric function [1]\n2. register an aggregation function [1]\n3. update the `Task` definition to pass the correct arguments [1]\n\nHere's an example of how to register a metric and aggregation function [3]:\n```python\n@register_aggregation(\"my-agg\")\ndef my_agg(items):\n    return sum(items) / len(items)\n\n@register_metric(metric=\"my-metric\", higher_is_better=True, aggregation=\"my-agg\")\ndef my_metric(items):\n    return sum(items)\n```"
+ },
+ {
+  "q": "How can I save the model's predictions without computing any scores?",
+  "expect": [
+   "interface.md#advanced-options"
+  ],
+  "cited": [
+   "interface.md#advanced-options"
+  ],
+  "answer": "You can save the model's predictions without computing any scores by using the `--predict_only` argument, which implies `--log_samples` [3]. This will save the predictions only and skip metric computation. \n\nExample:\n```bash\nlm-eval run --predict_only\n```"
+ },
+ {
+  "q": "Which subcommands does the command line tool have?",
+  "expect": [
+   "interface.md#command-line-interface"
+  ],
+  "cited": [
+   "interface.md#command-line-interface"
+  ],
+  "answer": "The `lm-eval` CLI has the following subcommands: \n1. `lm-eval run` - Run evaluations on language models \n2. `lm-eval ls` - List available tasks, groups, subtasks, or tags \n3. `lm-eval validate` - Validate task configurations [1]"
+ },
+ {
+  "q": "How do I use tasks that live in a folder outside the library?",
+  "expect": [
+   "interface.md#task-management"
+  ],
+  "cited": [
+   "python-api.md#mixed-task-sources",
+   "new_task_guide.md#task-name--tags-registering-a-task"
+  ],
+  "answer": "To use tasks that live in a folder outside the library, you can specify the path to the folder using the `include_path` argument when creating a `TaskManager` object [1] or by passing the `--include_path` argument in `__main__.py` [5]. Alternatively, you can pass `--tasks /path/to/yaml/file` [5]. This allows the `TaskManager` to find and load tasks from the specified location. \n\nExample:\n```python\ntask_manager = TaskManager(include_path=\"/path/to/custom/tasks\")\n```"
+ },
+ {
+  "q": "How should a plugin package declare its metrics so higher-is-better is recorded?",
+  "expect": [
+   "plugins.md#metrics-need-their-decorator"
+  ],
+  "cited": [
+   "plugins.md#metrics-need-their-decorator",
+   "plugins.md#1-entry-points-zero-config-recommended-for-published-packages"
+  ],
+  "answer": "A plugin package should declare its metrics using the `@register_metric` decorator, which records the metric's `higher_is_better` value as a side effect [1]. The decorator should be used in the same module where the metric function is defined, and the aggregation function should also be registered in the same module if it is also a plugin [1]. The entry point for the metric should be declared in the package's `pyproject.toml` file, mapping the metric name to the decorated function [2]."
+ },
+ {
+  "q": "How can I use a module I have not published as a plugin?",
+  "expect": [
+   "plugins.md#2-explicit-import-for-local-or-unpublished-modules"
+  ],
+  "cited": [
+   "plugins.md#programmatic-use",
+   "plugins.md#2-explicit-import-for-local-or-unpublished-modules"
+  ],
+  "answer": "You can use a unpublished module as a plugin by importing it before evaluation [1] or by using the `--plugins` flag [2, 3]. This allows the `@register_*` decorators to run, making the module's components available for use. For example: \n```bash\nlm-eval run --model my-backend --plugins my_pkg.models --tasks hellaswag\n``` [3] or \n```python\nimport_plugins([\"my_pkg.models\"]) \nresults = lm_eval.simple_evaluate(model=\"my-backend\", tasks=[\"hellaswag\"])\n``` [1]."
+ },
+ {
+  "q": "How do I set the log level from inside a Python script?",
+  "expect": [
+   "python-api.md#logging"
+  ],
+  "cited": [
+   "python-api.md#logging"
+  ],
+  "answer": "You can set the log level from inside a Python script using the `setup_logging` function from `lm_eval.utils` [1]. Here's an example:\n\n```python\nfrom lm_eval.utils import setup_logging\n\nsetup_logging(\"DEBUG\")  # Set log level to DEBUG\n```"
+ },
+ {
+  "q": "Is there an existing task I can copy when writing a similar one?",
+  "expect": [
+   "task_guide.md#good-reference-tasks"
+  ],
+  "cited": [
+   "task_guide.md#good-reference-tasks"
+  ],
+  "answer": "You can study existing task implementations for guidance, such as Multiple choice tasks (e.g., SciQ), Corpus perplexity evaluations (e.g., Wikitext), and Generative tasks (e.g., GSM8k) [2]."
+ },
+ {
+  "q": "How do I tell which version of a task produced a result?",
+  "expect": [
+   "new_task_guide.md#versioning"
+  ],
+  "cited": [
+   "new_task_guide.md#versioning"
+  ],
+  "answer": "To tell which version of a task produced a result, you can check the version number in the task's config file, which is specified in the `metadata` section [1]. For example:\n\n```yaml\nmetadata:\n  version: 0\n```\n\nThis version number should be incremented whenever a breaking change is made to the task [1]. Additionally, a changelog should be maintained in the task's README.md file to track changes and version updates [1]. \n\nFor instance:\n\n- \\[Dec 25, 2023\\] (PR #999) Version 0.0 -> 1.0: Fixed a bug with answer extraction that led to underestimated performance."
+ }
+]

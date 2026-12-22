@@ -1,0 +1,89 @@
+@font-face { font-family: Bricolage; src: url(/fonts/bricolage-grotesque.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Source Serif"; src: url(/fonts/source-serif-4.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --ground: #eef1f6; --surface: #fff; --ink: #141b2d; --quiet: #525c74; --line: #c9d0de;
+  --blue: #2b44ff; --on-blue: #fff; --mark: #ffd84d; --cell: #cdd4e3; --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ground: #101728; --surface: #18213a; --ink: #e8ecf6; --quiet: #a4aec7; --line: #2e3a5a; --blue: #8c9bff; --on-blue: #101728; --cell: #2e3a5a; --bad: #ff9a92; }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 Bricolage, system-ui, sans-serif; }
+/* The map sits beside the question from the start: it is what the page is about. */
+#root { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1.25rem; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; grid-template-areas: "header map" "main map" "footer footer"; grid-template-rows: auto 1fr auto; column-gap: 3rem; align-items: start; }
+a { color: var(--blue); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+header { grid-area: header; max-width: 46rem; }
+h1 { margin: 0 0 1rem; font-size: clamp(2.1rem, 4.4vw, 3.25rem); font-weight: 750; line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; }
+header > p { margin: 0 0 1.75rem; font-size: 1.125rem; color: var(--quiet); max-width: 36rem; }
+h2 { margin: 0 0 .75rem; font-size: 1rem; font-weight: 650; }
+label { display: block; font-weight: 600; margin-bottom: .35rem; }
+.row { display: flex; gap: .5rem; }
+input { flex: 1; min-width: 0; font: inherit; font-size: 1.125rem; color: inherit; background: var(--surface); padding: .85rem 1rem; border: 2px solid var(--ink); border-radius: .25rem; }
+button { font: inherit; cursor: pointer; }
+.row button { padding: 0 1.75rem; font-weight: 700; color: var(--on-blue); background: var(--blue); border: 2px solid var(--blue); border-radius: .25rem; }
+button:disabled { opacity: .55; cursor: default; }
+.examples { list-style: none; margin: .75rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.examples button { padding: .25rem 0; border: 0; background: none; color: var(--quiet); font-size: .9rem; text-align: left; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); }
+.examples button:hover { color: var(--blue); text-decoration-color: currentColor; }
+
+main { grid-area: main; min-width: 0; margin-top: 2rem; }
+.status { margin: 0 0 1rem; min-height: 1.5rem; color: var(--quiet); }
+.error { color: var(--bad); font-weight: 650; }
+/* No ligatures: they would turn the two hyphens of a command-line flag into a dash. */
+.answer, .passages p { font-family: "Source Serif", Georgia, serif; font-variant-ligatures: none; }
+.answer { background: var(--surface); border-left: 4px solid var(--blue); padding: .25rem 1.5rem; font-size: 1.2rem; line-height: 1.65; overflow-wrap: anywhere; }
+.answer p { white-space: pre-wrap; } .answer p:empty { display: none; }
+.answer.writing > p:last-child::after { content: ""; display: inline-block; width: .5ch; height: 1em; margin-left: 2px; vertical-align: -.12em; background: var(--blue); animation: blink 1s steps(2) infinite; }
+pre { overflow-x: auto; padding: .85rem 1rem; background: var(--ground); font-size: .9rem; line-height: 1.5; overflow-wrap: normal; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .85em; }
+.cite { font-family: Bricolage, system-ui, sans-serif; font-size: .8em; font-weight: 700; text-decoration: none; padding: .05em .25em; background: var(--mark); color: #141b2d; border-radius: .2rem; }
+
+.passages { margin-top: 2.5rem; }
+.passages ol { list-style: none; margin: 0; padding: 0; }
+.passages li { display: grid; grid-template-columns: 2.25rem 1fr; padding: .9rem .5rem; border-top: 1px solid var(--line); animation: arrive .35s ease-out; }
+.passages li.active { background: var(--surface); }
+.passages p { margin: .25rem 0; font-size: .95rem; color: var(--quiet); overflow-wrap: anywhere; }
+.number { font-weight: 700; align-self: start; justify-self: start; }
+.cited .number { background: var(--mark); color: #141b2d; border-radius: .2rem; padding: 0 .2rem; }
+.passages a { font-weight: 600; }
+.passages .score { display: flex; align-items: center; gap: .5rem; font-family: Bricolage, system-ui, sans-serif; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.score strong { margin-left: -.5rem; font-weight: 600; }
+.bar { width: 6rem; height: .35rem; background: linear-gradient(to right, var(--blue) calc(var(--score) * 100%), var(--cell) 0); transform-origin: left; animation: grow .6s ease-out; }
+
+aside { grid-area: map; position: sticky; top: 1rem; padding-top: .5rem; }
+.shelf { display: grid; grid-template-columns: 7.5rem 1fr; gap: .5rem; align-items: start; margin-bottom: .35rem; }
+.file { font-size: .75rem; line-height: 1rem; color: var(--quiet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cells { display: flex; flex-wrap: wrap; gap: 3px; }
+.cell { display: inline-grid; place-items: center; width: .75rem; height: .75rem; margin-top: 2px; background: var(--cell); border-radius: 2px; font-size: .65rem; font-weight: 800; line-height: 1; transition: width .25s, height .25s, background-color .25s; }
+.cell.found { width: 1.1rem; height: 1.1rem; margin-top: 0; background: var(--blue); color: var(--on-blue); animation: pop .45s cubic-bezier(.3, 1.8, .5, 1); }
+.cell.cited { width: 1.1rem; height: 1.1rem; margin-top: 0; background: var(--mark); color: #141b2d; }
+.cell.active { outline: 2px solid var(--ink); outline-offset: 1px; }
+.map.searching .cell { animation: scan .9s ease-in-out infinite; animation-delay: calc(var(--i) * 6ms); }
+.key { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .8rem; color: var(--quiet); }
+.key .cell { animation: none; margin: 0; width: .75rem; height: .75rem; }
+.key .cell + .cell, .key .cell:not(:first-child) { margin-left: .6rem; }
+footer { grid-area: footer; margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: .85rem; color: var(--quiet); max-width: 46rem; }
+
+@keyframes scan { 50% { background: var(--blue); transform: translateY(-2px); } }
+@keyframes pop { from { transform: scale(.3); } }
+@keyframes arrive { from { opacity: 0; transform: translateY(.4rem); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes blink { 50% { opacity: 0; } }
+
+@media (max-width: 54rem) {
+  #root { padding-top: 1.75rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "map" "main" "footer"; grid-template-rows: none; }
+  aside { position: static; margin-top: 1.75rem; }
+  /* On a phone the map is one compact block, so the answer stays close to the question. */
+  .map { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+  .shelf, .cells { display: contents; }
+  .file { display: none; }
+  .cell { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::after { animation: none !important; transition: none !important; }
+}

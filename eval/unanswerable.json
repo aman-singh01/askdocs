@@ -1,0 +1,12 @@
+[
+ "What is the capital of France?",
+ "How much does it cost to run an evaluation in the cloud?",
+ "How do I train a model with this library?",
+ "Which GPU should I buy for evaluating a 70B model?",
+ "Does it have a web dashboard with charts?",
+ "How do I fine-tune a model with LoRA?",
+ "What accuracy does GPT-4 get on MMLU?",
+ "How do I deploy a model as a REST service?",
+ "Is there a Java client library?",
+ "Who is the current maintainer's manager?"
+]

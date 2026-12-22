@@ -1,0 +1,98 @@
+[
+ {
+  "q": "How are the token IDs cut off when computing log-likelihoods in my own model?",
+  "expect": [
+   "model_guide.md#interface"
+  ]
+ },
+ {
+  "q": "Where do I register a new API model so the command line can find it?",
+  "expect": [
+   "API_guide.md#best-practices"
+  ]
+ },
+ {
+  "q": "How do I limit how many requests are sent to an API at the same time?",
+  "expect": [
+   "API_guide.md#templateapi-arguments"
+  ]
+ },
+ {
+  "q": "What tool do I use to check that my few-shot examples look right after adding a task?",
+  "expect": [
+   "new_task_guide.md#checking-validity"
+  ]
+ },
+ {
+  "q": "Can I load a dataset that is not on the Hugging Face Hub, stored as CSV files?",
+  "expect": [
+   "new_task_guide.md#using-local-datasets"
+  ]
+ },
+ {
+  "q": "How do I make several different filtering steps run on the same model outputs?",
+  "expect": [
+   "task_guide.md#multiple-filter-pipelines"
+  ]
+ },
+ {
+  "q": "Can I call my own Python code from inside a YAML task file?",
+  "expect": [
+   "task_guide.md#embedded-python-code"
+  ]
+ },
+ {
+  "q": "How do I register a new multiple choice metric?",
+  "expect": [
+   "task_guide.md#adding-a-multiple-choice-metric"
+  ]
+ },
+ {
+  "q": "How can I save the model's predictions without computing any scores?",
+  "expect": [
+   "interface.md#advanced-options"
+  ]
+ },
+ {
+  "q": "Which subcommands does the command line tool have?",
+  "expect": [
+   "interface.md#command-line-interface"
+  ]
+ },
+ {
+  "q": "How do I use tasks that live in a folder outside the library?",
+  "expect": [
+   "interface.md#task-management"
+  ]
+ },
+ {
+  "q": "How should a plugin package declare its metrics so higher-is-better is recorded?",
+  "expect": [
+   "plugins.md#metrics-need-their-decorator"
+  ]
+ },
+ {
+  "q": "How can I use a module I have not published as a plugin?",
+  "expect": [
+   "plugins.md#2-explicit-import-for-local-or-unpublished-modules"
+  ]
+ },
+ {
+  "q": "How do I set the log level from inside a Python script?",
+  "expect": [
+   "python-api.md#logging"
+  ]
+ },
+ {
+  "q": "Is there an existing task I can copy when writing a similar one?",
+  "expect": [
+   "task_guide.md#good-reference-tasks"
+  ]
+ },
+ {
+  "q": "How do I tell which version of a task produced a result?",
+  "expect": [
+   "new_task_guide.md#versioning"
+  ]
+ }
+]

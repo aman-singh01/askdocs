@@ -1,0 +1,253 @@
+[
+ {
+  "q": "Which methods do I have to write to add a new API-based model?",
+  "expect": [
+   "API_guide.md#key-methods-to-implement",
+   "API_guide.md#implementing-your-own-api-model"
+  ]
+ },
+ {
+  "q": "Where does the OpenAI model get its secret key from?",
+  "expect": [
+   "API_guide.md#2-implementing-api-key-retrieval"
+  ]
+ },
+ {
+  "q": "How do I run the unit tests?",
+  "expect": [
+   "CONTRIBUTING.md#testing"
+  ]
+ },
+ {
+  "q": "Which linter does the project use?",
+  "expect": [
+   "CONTRIBUTING.md#code-style"
+  ]
+ },
+ {
+  "q": "How can I see debug output?",
+  "expect": [
+   "CONTRIBUTING.md#verbose-logging",
+   "interface.md#environment-variables"
+  ]
+ },
+ {
+  "q": "Do I need to sign anything before my pull request is accepted?",
+  "expect": [
+   "CONTRIBUTING.md#contributor-license-agreement"
+  ]
+ },
+ {
+  "q": "Where can a newcomer find an easy issue to start with?",
+  "expect": [
+   "CONTRIBUTING.md#how-can-i-get-involved"
+  ]
+ },
+ {
+  "q": "Why is there no space between the prompt and the answer when a chat template is applied?",
+  "expect": [
+   "chat-template-readme.md#the-change",
+   "chat-template-readme.md#background"
+  ]
+ },
+ {
+  "q": "Can I keep my run settings in a file instead of typing them every time?",
+  "expect": [
+   "config_files.md#overview",
+   "config_files.md#configuration-guide"
+  ]
+ },
+ {
+  "q": "How can I check my setup is correct before starting a long evaluation?",
+  "expect": [
+   "config_files.md#validation",
+   "interface.md#lm-eval-validate"
+  ]
+ },
+ {
+  "q": "How is test data leaking into training data detected?",
+  "expect": [
+   "decontamination.md#implementation",
+   "decontamination.md#background"
+  ]
+ },
+ {
+  "q": "How do I build the n-gram files for The Pile?",
+  "expect": [
+   "decontamination.md#pile-ngram-generation"
+  ]
+ },
+ {
+  "q": "My newline in a YAML prompt is printed literally. What is wrong?",
+  "expect": [
+   "footguns.md#newline-characters-in-yaml-n"
+  ]
+ },
+ {
+  "q": "How do I set the number of example shots?",
+  "expect": [
+   "interface.md#evaluation-settings"
+  ]
+ },
+ {
+  "q": "Where do I say which folder the results should be written to?",
+  "expect": [
+   "interface.md#data-and-output"
+  ]
+ },
+ {
+  "q": "How do I avoid repeating preprocessing on the next run?",
+  "expect": [
+   "interface.md#caching-and-performance"
+  ]
+ },
+ {
+  "q": "How do I add a system message before every prompt?",
+  "expect": [
+   "interface.md#prompt-formatting"
+  ]
+ },
+ {
+  "q": "How do I strip the chain of thought from a reasoning model's reply?",
+  "expect": [
+   "interface.md#evaluating-thinkingreasoning-models"
+  ]
+ },
+ {
+  "q": "How can I see every benchmark that is available?",
+  "expect": [
+   "interface.md#lm-eval-ls",
+   "interface.md#examples"
+  ]
+ },
+ {
+  "q": "How do I upload my scores to the Hugging Face Hub?",
+  "expect": [
+   "interface.md#huggingface-hub-logging"
+  ]
+ },
+ {
+  "q": "What class must my model inherit from?",
+  "expect": [
+   "model_guide.md#interface"
+  ]
+ },
+ {
+  "q": "How can a backend in my own package be picked up without forking?",
+  "expect": [
+   "model_guide.md#registering-a-backend-from-an-external-package-plugins",
+   "plugins.md#1-entry-points-zero-config-recommended-for-published-packages"
+  ]
+ },
+ {
+  "q": "How do I make my model work with chat formatting?",
+  "expect": [
+   "model_guide.md#chat-templating"
+  ]
+ },
+ {
+  "q": "How do I load questions from a JSON file on my own disk?",
+  "expect": [
+   "new_task_guide.md#using-local-datasets"
+  ]
+ },
+ {
+  "q": "How do I turn each dataset row into the text shown to the model?",
+  "expect": [
+   "new_task_guide.md#writing-a-prompt-template",
+   "new_task_guide.md#basic-prompts"
+  ]
+ },
+ {
+  "q": "Can I build a prompt with a Python function?",
+  "expect": [
+   "new_task_guide.md#using-python-functions-for-prompts"
+  ]
+ },
+ {
+  "q": "How do I choose how answers are scored?",
+  "expect": [
+   "new_task_guide.md#setting-metrics"
+  ]
+ },
+ {
+  "q": "How should I mark a change to an existing benchmark so old scores are not confused with new ones?",
+  "expect": [
+   "new_task_guide.md#versioning"
+  ]
+ },
+ {
+  "q": "What must be true before a new benchmark can be submitted?",
+  "expect": [
+   "new_task_guide.md#task-validity-checklist"
+  ]
+ },
+ {
+  "q": "Who wins if a plugin uses the same name as a built-in metric?",
+  "expect": [
+   "plugins.md#precedence"
+  ]
+ },
+ {
+  "q": "What does the evaluation function give back in Python?",
+  "expect": [
+   "python-api.md#return-value"
+  ]
+ },
+ {
+  "q": "How do I evaluate a model I have already loaded myself?",
+  "expect": [
+   "python-api.md#with-a-pre-initialized-model"
+  ]
+ },
+ {
+  "q": "How do I compare several models in one script?",
+  "expect": [
+   "python-api.md#batch-evaluation-of-multiple-models"
+  ]
+ },
+ {
+  "q": "How do I write the results to disk from Python?",
+  "expect": [
+   "python-api.md#save-and-load-results"
+  ]
+ },
+ {
+  "q": "How can I pull the final number out of a long model answer?",
+  "expect": [
+   "task_guide.md#filters",
+   "task_guide.md#multiple-filter-pipelines"
+  ]
+ },
+ {
+  "q": "How do I write my own post-processing step?",
+  "expect": [
+   "task_guide.md#adding-a-custom-filter"
+  ]
+ },
+ {
+  "q": "How can one task file reuse the settings of another?",
+  "expect": [
+   "task_guide.md#including-a-base-yaml"
+  ]
+ },
+ {
+  "q": "Which metrics come built in?",
+  "expect": [
+   "task_guide.md#natively-supported-metrics"
+  ]
+ },
+ {
+  "q": "How do I report one combined score over several related tasks?",
+  "expect": [
+   "task_guide.md#group-configuration",
+   "new_task_guide.md#advanced-group-configs"
+  ]
+ },
+ {
+  "q": "How do I give a metric extra options such as ignoring case?",
+  "expect": [
+   "task_guide.md#passing-arguments-to-metrics"
+  ]
+ }
+]
