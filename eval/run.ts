@@ -6,12 +6,12 @@ import type { Chunk } from "../src/chunk.ts";
 import { buildIndex } from "../src/search.ts";
 
 const chunks = JSON.parse(readFileSync("src/chunks.json", "utf8")) as Chunk[];
-const questions = JSON.parse(readFileSync("eval/questions.json", "utf8")) as { q: string; expect: string[] }[];
+const [host, file = "eval/questions.json"] = process.argv.slice(2);
+const questions = JSON.parse(readFileSync(file, "utf8")) as { q: string; expect: string[] }[];
 const section = new Map(chunks.map((c) => [c.id, `${c.file}#${c.anchor}`]));
 const known = new Set(section.values());
 for (const e of questions.flatMap((x) => x.expect)) if (!known.has(e)) throw new Error(`No such section: ${e}`);
 
-const host = process.argv[2];
 const search = buildIndex(chunks);
 
 async function ids(q: string, mode: string): Promise<string[]> {
