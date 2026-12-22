@@ -38,6 +38,19 @@ the top-five figure matters more to it.
 Limits: the questions were written by reading the docs, so they are not real user questions. The default was picked
 on these same questions, and 40 is too few to separate `vector` from `hybrid` with confidence.
 
+### Reranking was tried and not used
+
+`@cf/baai/bge-reranker-base` reordered the 20 nearest passages. Measured on 23 December 2026:
+
+| Question file | Search | Right section first | Right section in top 5 |
+|---|---|---|---|
+| `questions.json` | `vector` | 26/40 | 38/40 |
+| `questions.json` | with reranking | 17/40 | 34/40 |
+| `heldout.json` | `vector` | 9/16 | 14/16 |
+| `heldout.json` | with reranking | 10/16 | 14/16 |
+
+It was clearly worse on the first set and about the same on the second, so it is not in the code. I did not test why.
+
 ## Answers
 
 `/api/ask` takes the 5 nearest passages and has Llama 3.3 70B answer from them only. An answer that cites no real
