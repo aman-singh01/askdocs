@@ -86,6 +86,15 @@ describe("answers", () => {
     expect(check("NOT_FOUND", 5).answer).toBe(NOT_FOUND);
     expect(check("Yes [1] and [7].", 5)).toEqual({ answer: "Yes [1] and .", cited: [1] });
   });
+  it("counts every number in a grouped citation", () => {
+    expect(check("Both [2, 4].", 5)).toEqual({ answer: "Both [2][4].", cited: [2, 4] });
+    expect(check("Scores lie in [0, 1] [3].", 5)).toEqual({ answer: "Scores lie in [0, 1] [3].", cited: [3] });
+  });
+  it("does not read or change brackets inside code", () => {
+    const reply = "Use `x[0]` [1].\n```python\nids = [1, 2]\nfirst = ids[0]\n```";
+    expect(check(reply, 5)).toEqual({ answer: reply, cited: [1] });
+    expect(check("```\na[1]\n```", 5).answer).toBe(NOT_FOUND);
+  });
   it("says it is unavailable when the AI call fails", async () => {
     expect((await app.request("/api/ask?q=a", {}, env(true))).status).toBe(503);
   });

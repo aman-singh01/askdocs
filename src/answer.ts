@@ -21,14 +21,32 @@ export function messages(question: string, passages: Chunk[]) {
   ];
 }
 
+// Code is left alone: a list or an index there is not a citation.
+const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/;
+
 // An answer that cites nothing real cannot be checked by the reader, so it is not shown.
 export function check(reply: string, count: number): { answer: string; cited: number[] } {
-  const text = reply.trim();
-  const cited = [...new Set([...text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])))]
-    .filter((n) => n >= 1 && n <= count)
-    .sort((a, b) => a - b);
-  if (!text || text.includes("NOT_FOUND") || cited.length === 0) return { answer: NOT_FOUND, cited: [] };
-  return { answer: text.replace(/\[(\d+)\]/g, (m, n) => (cited.includes(Number(n)) ? m : "")), cited };
+  const real = (n: number) => n >= 1 && n <= count;
+  const found = new Set<number>();
+  // Odd-numbered parts of the split are code.
+  const parts = reply.trim().split(CODE).map((part, i) =>
+    i % 2
+      ? part
+      : part
+          // The model sometimes writes [2, 4]; make it [2][4] so that each one counts and can be linked.
+          .replace(/\[(\d+(?:\s*,\s*\d+)+)\]/g, (m, list: string) => {
+            const numbers = list.split(",").map(Number);
+            return numbers.every(real) ? numbers.map((n) => `[${n}]`).join("") : m;
+          })
+          .replace(/\[(\d+)\]/g, (m, n) => {
+            if (!real(Number(n))) return "";
+            found.add(Number(n));
+            return m;
+          }),
+  );
+  const answer = parts.join("");
+  if (!answer || answer.includes("NOT_FOUND") || found.size === 0) return { answer: NOT_FOUND, cited: [] };
+  return { answer, cited: [...found].sort((a, b) => a - b) };
 }
 
 export async function generateStream(ai: Ai, question: string, passages: Chunk[]) {

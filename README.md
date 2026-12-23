@@ -98,8 +98,8 @@ model reading the same passages, not by a person. It marked 33/38 supported agai
 seen the judge's verdicts for the first 22 answers, so those labels were not blind. The result says the two disagree,
 not which one is right.
 
-A limit found while labelling: `check()` reads citations written as `[2]` but not as `[2, 4]`, so 3 of these answers
-were judged without some of the passages they named.
+Labelling turned up a bug, since fixed: citations written as `[2, 4]` were not counted. These answers were collected
+before the fix, so 3 of them were judged without some of the passages they named.
 
 The last row is the one that matters. Until a person has labelled the answers, 23/38 is one model's opinion, not how
 often askdocs is right. A judge that repeats itself can be consistently wrong, and passages from another question are
