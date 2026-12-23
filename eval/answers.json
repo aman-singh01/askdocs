@@ -6,9 +6,10 @@
    "API_guide.md#implementing-your-own-api-model"
   ],
   "cited": [
-   "API_guide.md#implementing-your-own-api-model"
+   "API_guide.md#implementing-your-own-api-model",
+   "API_guide.md#key-methods-to-implement"
   ],
-  "answer": "To add a new API-based model, you need to implement the following methods: \n1. `_create_payload` [2, 4], \n2. `parse_logprobs` [2, 4], \n3. `parse_generations` [2, 4]. \nYou may also need to implement `header` [2, 4] and `api_key` [2, 4] depending on your API's requirements. Additionally, you should override the `__init__` method if necessary [2]."
+  "answer": "To add a new API-based model, you need to implement the following methods: \n1. `_create_payload` \n2. `parse_logprobs` \n3. `parse_generations` [2][4]. \nYou may also need to implement `header` and override the `api_key` property if required [2][4]. Additionally, you may need to override other methods depending on your API's specific requirements [2][4]."
  },
  {
   "q": "Where does the OpenAI model get its secret key from?",
@@ -28,7 +29,7 @@
   "cited": [
    "CONTRIBUTING.md#testing"
   ],
-  "answer": "To run the unit tests, use the following command: \n```bash\npython -m pytest --showlocals -s -vv -n=auto --ignore=tests/models/test_openvino.py\n```\n[1]"
+  "answer": "To run the unit tests, use the following command: \n```bash\npython -m pytest --showlocals -s -vv -n=auto --ignore=tests/models/test_openvino.py\n``` [1]"
  },
  {
   "q": "Which linter does the project use?",
@@ -48,9 +49,10 @@
   ],
   "cited": [
    "interface.md#logging-and-tracking",
-   "python-api.md#logging"
+   "python-api.md#logging",
+   "CONTRIBUTING.md#verbose-logging"
   ],
-  "answer": "You can see debug output by setting the log level to \"DEBUG\" using the `setup_logging` function [2] or by setting the environment variable `LMEVAL_LOG_LEVEL` to \"DEBUG\" [2, 4]. Alternatively, you can use the `--verbosity` argument, but it is deprecated [1]. \n\nExample:\n```python\nfrom lm_eval.utils import setup_logging\nsetup_logging(\"DEBUG\")\n```\nor \n```python\nimport os\nos.environ[\"LMEVAL_LOG_LEVEL\"] = \"DEBUG\"\n```"
+  "answer": "You can see debug output by setting the log level to \"DEBUG\" using the `setup_logging` function [2] or by setting the environment variable `LMEVAL_LOG_LEVEL` to \"DEBUG\" [2][4]. Alternatively, you can use the `--verbosity` argument, but it is deprecated [1]. \n\nExample:\n```python\nfrom lm_eval.utils import setup_logging\nsetup_logging(\"DEBUG\")\n```\nor \n```python\nimport os\nos.environ[\"LMEVAL_LOG_LEVEL\"] = \"DEBUG\"\n```"
  },
  {
   "q": "Do I need to sign anything before my pull request is accepted?",
@@ -96,7 +98,7 @@
    "config_files.md#tips",
    "interface.md#configuration-file"
   ],
-  "answer": "Yes, you can keep your run settings in a YAML configuration file [2]. This allows you to define evaluation parameters and use them with the `--config` argument [4]. You can also override specific settings with CLI arguments [2]. It's recommended to start simple and add options as needed [3]."
+  "answer": "Yes, you can keep your run settings in a YAML configuration file [2]. This allows you to define evaluation parameters and set defaults, which can then be overridden with CLI arguments [2]. It is recommended to start simple and use CLI overrides for experiments [3]. You can specify the configuration file using the `--config` argument [4]."
  },
  {
   "q": "How can I check my setup is correct before starting a long evaluation?",
@@ -108,7 +110,7 @@
    "interface.md#lm-eval-validate",
    "config_files.md#validation"
   ],
-  "answer": "You can check your setup is correct before starting a long evaluation by validating your task configurations [1] or your configuration [2] using the `lm-eval validate` command. For example: \n```bash\nlm-eval validate --tasks hellaswag,arc_easy\n``` \nor with external tasks:\n```bash\nlm-eval validate --tasks my_task --include_path /path/to/tasks\n``` [2]"
+  "answer": "You can check your setup is correct before starting a long evaluation by validating your task configurations [1] or your configuration [2] using the `lm-eval validate` command. For example: \n```bash\nlm-eval validate --tasks hellaswag,arc_easy\n``` \nor with external tasks:\n```bash\nlm-eval validate --tasks my_task --include_path /path/to/tasks\n```"
  },
  {
   "q": "How is test data leaking into training data detected?",
@@ -120,7 +122,7 @@
    "decontamination.md#background",
    "decontamination.md#implementation"
   ],
-  "answer": "Test data leaking into training data, also known as contamination, is detected by checking for N-gram overlap between the test and training sets [1]. This is done by building dictionaries of all ngrams and their corresponding evaluation/document ids, and then scanning through sorted files containing training set n-grams to find matches [2]. If a match is found, the corresponding evaluation/document combinations are marked as contaminated [2]."
+  "answer": "Test data leaking into training data is detected by checking for N-gram overlap between the test and training documents [1]. This is done by building dictionaries of all ngrams and their corresponding evaluation/document ids, and then scanning through sorted files containing training set n-grams to find matches [2]. If a match is found, the corresponding evaluation/document combinations are marked as contaminated [2]."
  },
  {
   "q": "How do I build the n-gram files for The Pile?",
@@ -130,7 +132,7 @@
   "cited": [
    "decontamination.md#pile-ngram-generation"
   ],
-  "answer": "To build the n-gram files for The Pile, follow these steps [1]:\n1. Clone the lm-evaluation-harness repository.\n2. Install the requirements.\n3. Download The Pile.\n4. Place the pile files in the \"pile\" directory.\n5. Run generate_13_grams.\n6. Sort the generated 13-grams.\n7. Compress the sorted 13-grams files and place them together with info.json.\n\nExample commands:\n```bash\nexport PYTHONHASHSEED=0\npython -m scripts/clean_training_data/generate_13_grams \\\n       -dir path/to/working/directory \\\n       -n 13 \\\n       -buckets 500\npython -m scripts/clean_training_data/sort_13_gram_buckets \\\n       -dir path/to/working/directory/output\npython -m scripts/clean_training_data/compress_and_package \\\n       -dir path/to/working/directory \\\n       -output path/to/final/directory \\\n       -procs 8\n```"
+  "answer": "To build the n-gram files for The Pile, follow these steps [1]:\n1. Clone the lm-evaluation-harness repository.\n2. Install the requirements.\n3. Download The Pile.\n4. Place the pile files in the \"pile\" directory.\n5. Run generate_13_grams.\n6. Sort the generated 13-grams.\n7. Compress the sorted 13-gram files and place them together with info.json.\n\nExample commands:\n```bash\nexport PYTHONHASHSEED=0\npython -m scripts/clean_training_data/generate_13_grams \\\n       -dir path/to/working/directory \\\n       -n 13 \\\n       -buckets 500\npython -m scripts/clean_training_data/sort_13_gram_buckets \\\n       -dir path/to/working/directory/output\npython -m scripts/clean_training_data/compress_and_package \\\n       -dir path/to/working/directory \\\n       -output path/to/final/directory \\\n       -procs 8\n```"
  },
  {
   "q": "My newline in a YAML prompt is printed literally. What is wrong?",
@@ -141,7 +143,7 @@
    "footguns.md#newline-characters-in-yaml-n",
    "footguns.md#quoting-in-yaml"
   ],
-  "answer": "The issue is likely due to the use of single quotes instead of double quotes for the string containing the newline character [1]. In YAML, single quotes preserve literal values and do not process escape sequences, so `\\n` is printed literally instead of being interpreted as a newline character [2]. To fix this, use double quotes for the string, like this: `\"First line\\nSecond line\"` [1, 2]."
+  "answer": "The issue is likely due to the use of single quotes instead of double quotes for the string containing the newline character [1]. In YAML, single quotes preserve literal values, so `\\n` is not interpreted as a newline character [2]. To fix this, use double quotes for the string, like this: `\"First line\\nSecond line\"` [1][2]."
  },
  {
   "q": "How do I set the number of example shots?",
@@ -153,7 +155,7 @@
    "interface.md#evaluation-settings",
    "new_task_guide.md#checking-validity"
   ],
-  "answer": "You can set the number of few-shot examples using the `--num_fewshot` argument, which is abbreviated as `-f` [2]. Alternatively, you can specify the number of few-shot examples in the YAML file using the `fewshot_config` field, specifically the `samples` field, which can be a hardcoded list of examples or a callable returning them [1]. You can also use the `--num_fewshot` option with the `python -m scripts.write_out` command [4]."
+  "answer": "You can set the number of few-shot examples using the `--num_fewshot` argument, which is abbreviated as `-f` [2]. Alternatively, you can specify the number of few-shot examples in the YAML file using the `fewshot_config` field, specifically the `samples` field, which can be a hardcoded list of examples or a callable returning them [1]. You can also use the `--num_fewshot` argument in the command to write out few-shot samples, as shown in the example command [4]."
  },
  {
   "q": "Where do I say which folder the results should be written to?",
@@ -173,7 +175,7 @@
   "cited": [
    "interface.md#caching-and-performance"
   ],
-  "answer": "You can use the `--cache_requests` argument to cache preprocessed prompts [2]. This will store the cached files in `lm_eval/cache/.cache` or the path set by the `LM_HARNESS_CACHE_PATH` environment variable [2]. The `--cache_requests` argument can be set to `true`, `refresh`, or `delete` [2]."
+  "answer": "You can use the `--cache_requests` argument to cache preprocessed prompts [2]. This will store the cached files in `lm_eval/cache/.cache` or the path set by the `LM_HARNESS_CACHE_PATH` environment variable [2]. The available options for `--cache_requests` are `true`, `refresh`, or `delete` [2]."
  },
  {
   "q": "How do I add a system message before every prompt?",
@@ -193,7 +195,7 @@
   "cited": [
    "interface.md#evaluating-thinkingreasoning-models"
   ],
-  "answer": "To strip the chain of thought from a reasoning model's reply, use the `think_end_token` and `enable_thinking` model arguments [1]. Set `enable_thinking` to `True` and specify the `think_end_token` that marks the end of the thinking section [1]. Everything up to and including the last occurrence of this token will be discarded from the output [1]. The correct `think_end_token` can be found in the model's `tokenizer_config.json` [1]. \n\nExample usage:\n```bash\nlm-eval run --model vllm \\\n  --model_args pretrained=Qwen/Qwen3-32B,enable_thinking=True,think_end_token=\"</think>\" \\\n  --tasks gsm8k --apply_chat_template\n```"
+  "answer": "To strip the chain of thought from a reasoning model's reply, use the `think_end_token` and `enable_thinking` model arguments [1]. Set `enable_thinking` to `True` and specify the `think_end_token` that marks the end of the thinking section [1]. The `think_end_token` can be a string or a token ID, depending on the backend used [1]. For example:\n\n```bash\nlm-eval run --model vllm \\\n  --model_args pretrained=Qwen/Qwen3-32B,enable_thinking=True,think_end_token=\"</think>\" \\\n  --tasks gsm8k --apply_chat_template\n```\n\nor \n\n```bash\nlm-eval run --model hf \\\n  --model_args pretrained=Qwen/Qwen3-32B,enable_thinking=True,think_end_token=200008 \\\n  --tasks gsm8k --apply_chat_template\n```"
  },
  {
   "q": "How can I see every benchmark that is available?",
@@ -214,7 +216,7 @@
   "cited": [
    "interface.md#huggingface-hub-logging"
   ],
-  "answer": "To upload your scores to the Hugging Face Hub, you can use the `--hf_hub_log_args` argument, which accepts several keys, including `push_results_to_hub` and `push_samples_to_hub` [1]. Set `push_results_to_hub` to `True` to push results to the Hub. You can also specify a repository name for detailed and aggregated results using `details_repo_name` and `results_repo_name`, respectively [1]. Additionally, you can make the repository public by setting `public_repo` to `True` [1]. \n\nExample:\n```python\n--hf_hub_log_args push_results_to_hub=True details_repo_name=my_details_repo results_repo_name=my_results_repo public_repo=True\n```"
+  "answer": "To upload your scores to the Hugging Face Hub, you can use the `--hf_hub_log_args` argument [1]. This argument accepts several keys, including `push_results_to_hub` and `push_samples_to_hub`, which should be set to `True` to upload results and samples, respectively [1]. Additionally, you can specify the repository name for detailed and aggregated results using `details_repo_name` and `results_repo_name` [1]. \n\nExample:\n```python\n--hf_hub_log_args push_results_to_hub=True push_samples_to_hub=True details_repo_name=my_details_repo results_repo_name=my_results_repo\n```"
  },
  {
   "q": "What class must my model inherit from?",
@@ -223,10 +225,11 @@
   ],
   "cited": [
    "model_guide.md#interface",
+   "model_guide.md#registration",
    "model_guide.md#new-model-guide",
    "python-api.md#custom-models"
   ],
-  "answer": "Your model must subclass the `lm_eval.api.model.LM` class [1][4][5]."
+  "answer": "Your model must subclass the `lm_eval.api.model.LM` class [1][2][4][5]."
  },
  {
   "q": "How can a backend in my own package be picked up without forking?",
@@ -236,9 +239,10 @@
   ],
   "cited": [
    "model_guide.md#registering-a-backend-from-an-external-package-plugins",
-   "model_guide.md#in-your_projectpyprojecttoml"
+   "model_guide.md#in-your_projectpyprojecttoml",
+   "plugins.md#1-entry-points-zero-config-recommended-for-published-packages"
   ],
-  "answer": "To pick up a backend in your own package without forking, declare an `lm_eval.models` entry point [1] and use the `--model` flag with `lm-eval` [3]. In your `pyproject.toml`, add:\n```toml\n[project.entry-points.\"lm_eval.models\"]\nmy-backend = \"my_pkg.models:MyBackendLM\"\n```\nThen, run `lm-eval` with:\n```bash\nlm-eval run --model my-backend --tasks hellaswag\n```\nFor unpublished modules, use the `--plugins` flag to import them [3]."
+  "answer": "To register a backend from your own package without forking, declare an `lm_eval.models` entry point [1]. This can be done in your `pyproject.toml` file [3][4]. For example:\n```toml\n[project.entry-points.\"lm_eval.models\"]\nmy-backend = \"my_pkg.models:MyBackendLM\"\n```\nThen, you can run your model with `lm-eval` using the `--model` flag [3][4]:\n```bash\nlm-eval run --model my-backend --tasks hellaswag\n```\nIf your module is not published, you can use the `--plugins` flag to import it [3]."
  },
  {
   "q": "How do I make my model work with chat formatting?",
@@ -246,9 +250,11 @@
    "model_guide.md#chat-templating"
   ],
   "cited": [
+   "model_guide.md#chat-templating",
+   "model_guide.md#chat-templating",
    "model_guide.md#chat-templating"
   ],
-  "answer": "To make your model work with chat formatting, you must implement three additional methods: \n1. `tokenizer_name` to return the name of the model's tokenizer and/or chat template [1, 2]. \n2. `chat_template` to get the appropriate chat template for the model based on the `chat_template` argument [1, 2]. \n3. `apply_chat_template` to process a chat history and create a string that can be tokenized and input into the model [3]. \n\nHere is a basic example of how these methods could be implemented:\n\n```python\nclass MyCustomLM(LM):\n    #...\n    @property\n    def tokenizer_name(self) -> str:\n        return \"my_tokenizer\"\n\n    def chat_template(self, chat_template: Union[bool, str] = False) -> str:\n        if chat_template is True:\n            return \"default_template\"\n        elif chat_template is False:\n            return \"\"\n        else:\n            return chat_template\n\n    def apply_chat_template(self, chat_history: List[Dict[str, str]]) -> str:\n        template = self.chat_template(True)\n        # render the template with the chat history\n        return template\n```"
+  "answer": "To make your model work with chat formatting, you must implement three additional methods: \n1. `tokenizer_name` to return the name of the model's tokenizer and/or chat template [1][2]. \n2. `chat_template` to get the appropriate chat template for the model [1][2]. \n3. `apply_chat_template` to process a chat history and create a string that can be tokenized and input into the model [3]. \n\nHere is a basic example of how these methods could be implemented:\n\n```python\nclass MyCustomLM(LM):\n    #...\n    @property\n    def tokenizer_name(self) -> str:\n        return \"my_tokenizer\"\n\n    def chat_template(self, chat_template: Union[bool, str] = False) -> str:\n        if chat_template is False:\n            return \"\"\n        elif chat_template is True:\n            return \"default_template\"\n        else:\n            return chat_template\n\n    def apply_chat_template(self, chat_history: List[Dict[str, str]]) -> str:\n        template = self.chat_template()\n        # render the template with the chat history\n        return template.render(chat_history)\n```"
  },
  {
   "q": "How do I load questions from a JSON file on my own disk?",
@@ -259,7 +265,7 @@
    "python-api.md#mixed-task-sources",
    "new_task_guide.md#using-local-datasets"
   ],
-  "answer": "To load questions from a JSON file on your own disk, you can specify the `dataset_path` as \"json\" and provide the path to your JSON file in the `dataset_kwargs` field [3]. Here is an example:\n\n```yaml\ndataset_path: json\ndataset_kwargs:\n  data_files: /path/to/my/json\n```\n\nAlternatively, you can use the `TaskManager` to load the task with an inline task configuration [1]:\n\n```python\ntask_manager = TaskManager(include_path=\"/path/to/custom/tasks\")\ntask_dict = task_manager.load(\n    [\n        {\n            \"task\": \"inline_task\",\n            \"dataset_path\": \"json\",\n            \"dataset_kwargs\": {\"data_files\": {\"test\": \"qa.jsonl\"}},\n            \"test_split\": \"test\",\n            \"doc_to_text\": \"question\",\n            \"doc_to_target\": \"answer\",\n        },\n    ]\n)\n```"
+  "answer": "To load questions from a JSON file on your own disk, you can specify the `dataset_path` as \"json\" and provide the path to your JSON file in the `dataset_kwargs` field [3]. Here is an example:\n\n```yaml\ndataset_path: json\ndataset_kwargs:\n  data_files: /path/to/my/json\n```\n\nAlternatively, you can use the `data_files` argument in the `dataset_kwargs` field to specify the path to your JSON file [1]:\n\n```python\n{\n    \"task\": \"inline_task\",\n    \"dataset_path\": \"json\",\n    \"dataset_kwargs\": {\"data_files\": {\"test\": \"qa.jsonl\"}},\n    \"test_split\": \"test\",\n    \"doc_to_text\": \"question\",\n    \"doc_to_target\": \"answer\",\n}\n```"
  },
  {
   "q": "How do I turn each dataset row into the text shown to the model?",
@@ -268,11 +274,10 @@
    "new_task_guide.md#basic-prompts"
   ],
   "cited": [
-   "new_task_guide.md#selecting-and-configuring-a-dataset",
    "new_task_guide.md#basic-prompts",
    "new_task_guide.md#writing-a-prompt-with-jinja-2"
   ],
-  "answer": "You can turn each dataset row into the text shown to the model by using the `doc_to_text` field in your YAML config file [3]. This can be done in several ways: \n1. by directly entering the feature name if no preprocessing is required [3], \n2. by hard-coding the text [3], \n3. by using a list of text as options [3], or \n4. by using the Jinja 2 templating language to manipulate the dataset's columns [5]. \n\nFor example, you can use Jinja 2 to string together the `passage` and `question` features like this: \n```yaml\ndoc_to_text: \"{{passage}}\\nQuestion: {{question}}?\\nAnswer:\"\n``` [5]. \n\nYou can also apply a function to each dataset split to preprocess the documents before rendering the prompt template using the `process_docs` field [1, 2]. \n\nFor instance, you can define a function `process_docs` in a `utils.py` file [1] and then use it in your YAML config file like this: \n```yaml\nprocess_docs: !function utils.process_docs\n``` [1]."
+  "answer": "You can turn each dataset row into the text shown to the model by using the `doc_to_text` field in your YAML config file [3]. This can be done in several ways: \n- by entering the feature name directly if no preprocessing is required [3], \n- by hard-coding the text [3], \n- by using a list of text as options [3], \n- or by using the Jinja 2 templating language to perform basic string manipulations [5]. \n\nFor example, you can use Jinja 2 to string together features from your dataset like this [5]:\n\n```yaml\ndoc_to_text: \"{{passage}}\\nQuestion: {{question}}?\\nAnswer:\"\n```"
  },
  {
   "q": "Can I build a prompt with a Python function?",
@@ -291,9 +296,9 @@
   ],
   "cited": [
    "new_task_guide.md#setting-metrics",
-   "task_guide.md#parameters"
+   "task_guide.md#adding-a-multiple-choice-metric"
   ],
-  "answer": "To choose how answers are scored, you need to decide on the metrics to use for evaluation [1]. If it's a multiple choice task, you can check the model's accuracy in choosing the correct answer choice [1]. If it's a generation task, you can check how often the model outputs the exact ground-truth output string [1]. If you need more complex scoring, you can list the metrics in a specific format, including the metric name, aggregation function, and whether higher is better [1]. You can also use natively supported metrics, custom metrics, or metrics from HuggingFace Evaluate [1]. Additionally, you can configure the scoring details through parameters such as `metric_list`, `output_type`, and `filter_list` [5]."
+  "answer": "To choose how answers are scored, you need to decide on the metrics to use for evaluation [1]. If it's a multiple choice task, you can check the model's accuracy in choosing the correct answer choice [1]. If it's a generation task, you can check how often the model outputs the exact ground-truth output string [1]. If you need more complex scoring, you'll need to record the scoring metrics to use, which can be listed in a specific YAML format [1]. You can also use natively supported metrics, custom metrics, or metrics from HuggingFace Evaluate [1]. Additionally, you can configure the task to use specific metrics and aggregation functions [2]."
  },
  {
   "q": "How should I mark a change to an existing benchmark so old scores are not confused with new ones?",
@@ -303,7 +308,7 @@
   "cited": [
    "new_task_guide.md#versioning"
   ],
-  "answer": "To mark a change to an existing benchmark, you should increase the version number by 1 in the task's config file [1]. You should also add a changelog to the task's README.md noting the date, PR number, what version you have updated to, and a one-liner describing the change [1]. For example:\n\n```yaml\nmetadata:\n  version: 1\n```\n\nAnd in the README.md:\n\n- \\[Dec 25, 2023\\] (PR #999) Version 0.0 -> 1.0: Fixed a bug with answer extraction that led to underestimated performance."
+  "answer": "To mark a change to an existing benchmark, you should increase the version number by 1 in the task or group config file [1]. You should also add a changelog to the task's README.md noting the date, PR number, what version you have updated to, and a one-liner describing the change [1]. For example:\n\n```yaml\nmetadata:\n  version: 1\n```\n\nAnd in the README.md:\n\n- \\[Dec 25, 2023\\] (PR #999) Version 0.0 -> 1.0: Fixed a bug with answer extraction that led to underestimated performance."
  },
  {
   "q": "What must be true before a new benchmark can be submitted?",
@@ -376,7 +381,7 @@
   "cited": [
    "task_guide.md#multiple-filter-pipelines"
   ],
-  "answer": "To pull the final number out of a long model answer, you can use a filter pipeline with a regex function to extract the numerical answer [5]. For example:\n\n```yaml\n- name: \"extract_number\"\n  filter:\n    - function: \"regex\"\n      regex_pattern: \"The answer is (\\\\-?[0-9\\\\.\\\\,]*[0-9]+)\"\n```\n\nThis will extract the numerical answer from the model's response [5]. You can also apply majority voting to multiple responses and then extract the final answer [5]."
+  "answer": "To pull the final number out of a long model answer, you can use a filter pipeline with a regex function to extract the numerical answer [5]. For example:\n\n```yaml\n- name: \"extract_number\"\n  filter:\n    - function: \"regex\"\n      regex_pattern: \"The answer is (\\\\-?[0-9\\\\.\\\\,]*[0-9]+)\"\n```\n\nThis will extract the numerical answer from the model's response [5]. You can also combine this with other filters, such as majority voting, to process the extracted answers [5]."
  },
  {
   "q": "How do I write my own post-processing step?",
@@ -394,7 +399,7 @@
   "cited": [
    "task_guide.md#including-a-base-yaml"
   ],
-  "answer": "To reuse the settings of another task file, you can use the `include` feature in the YAML file [4]. This allows you to base a YAML file on another YAML file as a template, and then modify the settings as needed. You can include the name of the template YAML file, or the full path to the file, depending on its location [4]. For example:\n\n```yaml\ninclude: <YAML filename or with full path>\n...\n```"
+  "answer": "You can base a YAML on another YAML file as a template by using `include` in the YAML file and writing the name of the template you want to base from [4]. This assumes that the base template is in the same directory, otherwise you will need to define the full path. For example:\n\n```yaml\ninclude: <YAML filename or with full path>\n...\n```"
  },
  {
   "q": "Which metrics come built in?",
@@ -415,7 +420,7 @@
   "cited": [
    "new_task_guide.md#advanced-group-configs"
   ],
-  "answer": "To report one combined score over several related tasks, you can define a group in a YAML config file and specify an `aggregate_metric_list` [1]. This list should include the metric to aggregate, the aggregation function, and whether to micro- or macro-average the metrics [1]. For example:\n\n```yaml\ngroup: nli_tasks\ntask:\n  - cb\n  - anli_r1\n  - rte\naggregate_metric_list:\n  - metric: acc\n    aggregation: mean\n    weight_by_size: true\nmetadata:\n  version: 1.0\n```\n\nThis will report a combined accuracy score for the `nli_tasks` group [1]."
+  "answer": "To report one combined score over several related tasks, you can use a **group config** YAML file with an `aggregate_metric_list` field [1]. This field specifies which metric to aggregate across subtasks and how to aggregate it. For example:\n\n```yaml\ngroup: nli_tasks\ntask:\n  - cb\n  - anli_r1\n  - rte\naggregate_metric_list:\n  - metric: acc\n    aggregation: mean\n    weight_by_size: true\nmetadata:\n  version: 1.0\n```\n\nThis will report a combined accuracy score for the `nli_tasks` group by taking the mean of the accuracy metrics of its subtasks [1]. You can also specify whether to micro- or macro-average the metrics by setting `weight_by_size` to `true` or `false` [1]."
  },
  {
   "q": "How do I give a metric extra options such as ignoring case?",

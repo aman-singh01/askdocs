@@ -65,6 +65,9 @@ Measured on 23 December 2026 with `npm run eval:answers -- https://your-worker.w
 | `unanswerable.json`: refused | 10/10 | 10/10 |
 | `heldout.json`: cited the expected section | 14/16 | 14/16 |
 
+Run again the same day after grouped citations such as `[2, 4]` began to count: answered 39/40, cited the expected
+section 38/40, refused 10/10, `heldout.json` 14/16. The table shows the earlier runs.
+
 The changes were chosen by looking at failures in `questions.json`, so its gain is optimistic. `heldout.json` was
 written before the changes and **shows no gain in this count**.
 
