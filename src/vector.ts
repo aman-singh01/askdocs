@@ -1,3 +1,5 @@
+import { retry } from "./reliable.ts";
+
 // Embeddings come from Workers AI and are stored in Vectorize.
 export const MODEL = "@cf/baai/bge-base-en-v1.5"; // 768 dimensions
 // The model's authors recommend this prefix on search queries, not on passages.
@@ -11,8 +13,8 @@ export async function embed(ai: Ai, texts: string[]): Promise<number[][]> {
 }
 
 export async function vectorSearch(env: Env, query: string, limit: number) {
-  const [vector] = await embed(env.AI, [QUERY_PREFIX + query]);
-  const { matches } = await env.VECTORIZE.query(vector, { topK: limit });
+  const [vector] = await retry(() => embed(env.AI, [QUERY_PREFIX + query]), 8_000);
+  const { matches } = await retry(() => env.VECTORIZE.query(vector, { topK: limit }), 8_000);
   return matches.map((m) => ({ id: m.id, score: m.score }));
 }
 

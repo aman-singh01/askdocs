@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { chunkMarkdown, slug } from "../src/chunk.ts";
 import chunks from "../src/chunks.json";
 import { check, NOT_FOUND } from "../src/answer.ts";
-import app from "../src/index.ts";
+import app, { answers } from "../src/index.ts";
+import { cache, retry, within } from "../src/reliable.ts";
+import { pieces } from "../src/stream.ts";
 import { fuse } from "../src/vector.ts";
+
+beforeEach(() => answers.clear());
 
 function chunkIds() {
   return chunks.map((c) => c.id);
@@ -149,5 +153,106 @@ describe("streaming answers", () => {
   });
   it("reports a failure as an event", async () => {
     expect(await read(env(true))).toContain("event: failed");
+  });
+});
+
+describe("reliability", () => {
+  const counting = (reply: (model: string, calls: number) => unknown) => {
+    const calls: string[] = [];
+    const bindings = {
+      ...env(),
+      AI: {
+        run: async (model: string) => {
+          calls.push(model);
+          return reply(model, calls.filter((m) => m === model).length);
+        },
+      },
+    };
+    return { calls, bindings };
+  };
+  const ok = (model: string) => (model.includes("bge") ? { data: [[0.1]] } : { response: "Run pytest [1]." });
+  const get = async (path: string, bindings: object) => (await app.request(path, {}, bindings)).json() as Promise<Record<string, never>>;
+
+  it("tries a failed model call once more", async () => {
+    const { bindings } = counting((model, n) => {
+      if (n === 1) throw new Error("passing fault");
+      return ok(model);
+    });
+    expect(await get("/api/ask?q=a", bindings)).toMatchObject({ answer: "Run pytest [1].", mode: "vector" });
+  });
+  it("answers a repeated question without calling a model again or using the limit", async () => {
+    const { calls, bindings } = counting(ok);
+    await get("/api/ask?q=How+do+I", bindings);
+    const limited = { ...bindings, LIMIT: { limit: async () => ({ success: false }) } };
+    expect(await get("/api/ask?q=how++do+i", limited)).toMatchObject({ saved: true, answer: "Run pytest [1]." });
+    expect(calls).toHaveLength(2);
+    expect(await read(limited)).toContain("Too many questions");
+  });
+  it("does not save a refusal", async () => {
+    const { calls, bindings } = counting((model) => (model.includes("bge") ? { data: [[0.1]] } : { response: "NOT_FOUND" }));
+    await get("/api/ask?q=a", bindings);
+    await get("/api/ask?q=a", bindings);
+    expect(calls).toHaveLength(4);
+  });
+  it("answers from keyword matches when embedding search is down", async () => {
+    const { bindings } = counting((model) => {
+      if (model.includes("bge")) throw new Error("down");
+      return ok(model);
+    });
+    expect(await get("/api/ask?q=unit+tests", bindings)).toMatchObject({ mode: "keyword", answer: "Run pytest [1]." });
+  });
+  it("still returns the closest sections when no answer can be written", async () => {
+    const { bindings } = counting((model) => {
+      if (!model.includes("bge")) throw new Error("down");
+      return ok(model);
+    });
+    const res = await app.request("/api/ask?q=a", {}, bindings);
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { found: unknown[] }).found).toHaveLength(1);
+  });
+  it("sends the earlier question to search and to the model for a follow-up", async () => {
+    const seen: string[] = [];
+    const bindings = {
+      ...env(),
+      AI: {
+        run: async (model: string, input: unknown) => {
+          seen.push(JSON.stringify(input));
+          return ok(model);
+        },
+      },
+    };
+    await get("/api/ask?q=and+for+chat%3F&prev=system+messages", bindings);
+    expect(seen[0]).toContain("system messages\\nand for chat?");
+    expect(seen[1]).toContain("Earlier question, for context only: system messages");
+    expect((await app.request(`/api/ask?q=a&prev=${"a".repeat(301)}`, {}, bindings)).status).toBe(400);
+  });
+  it("says the allowance is used up, without trying again", async () => {
+    const { calls, bindings } = counting((model) => {
+      if (!model.includes("bge")) throw new Error("4006: you have used up your daily free allocation");
+      return ok(model);
+    });
+    expect((await get("/api/ask?q=a", bindings)).error).toContain("allowance is used up");
+    expect(calls).toHaveLength(2);
+  });
+  it("gives up on a call or a stream that goes quiet", async () => {
+    await expect(within(new Promise(() => {}), 5)).rejects.toThrow("No reply");
+    await expect(retry(() => new Promise(() => {}), 5)).rejects.toThrow("No reply");
+    const quiet = new ReadableStream<Uint8Array>({ start() {} });
+    await expect(pieces(quiet, 5).next()).rejects.toThrow("No reply");
+  });
+  it("drops the oldest and the expired from the cache", () => {
+    const two = cache<number>(2);
+    two.set("a", 1);
+    two.set("b", 2);
+    two.get("a");
+    two.set("c", 3);
+    expect([two.get("a"), two.get("b"), two.get("c")]).toEqual([1, undefined, 3]);
+    const stale = cache<number>(2, -1);
+    stale.set("a", 1);
+    expect(stale.get("a")).toBeUndefined();
+  });
+  it("returns one passage in full", async () => {
+    expect((await get(`/api/passage?id=${encodeURIComponent(ids[0])}`, env())).text).toBeTruthy();
+    expect((await app.request("/api/passage?id=nope")).status).toBe(404);
   });
 });

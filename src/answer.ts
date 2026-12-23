@@ -4,8 +4,10 @@ import type { Chunk } from "./chunk.ts";
 export const ANSWER_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 export const NOT_FOUND = "The documentation passages found do not answer this.";
 
-export function messages(question: string, passages: Chunk[]) {
+export function messages(question: string, passages: Chunk[], previous = "") {
   const sources = passages.map((p, i) => `[${i + 1}] ${p.file}: ${p.path}\n${p.text}`).join("\n\n");
+  // A follow-up such as "and for chat models?" needs the question it follows.
+  const earlier = previous ? `Earlier question, for context only: ${previous}\n\n` : "";
   return [
     {
       role: "system" as const,
@@ -17,7 +19,7 @@ export function messages(question: string, passages: Chunk[]) {
         "the question. Never use outside knowledge. If the passages do not contain the answer, reply with " +
         "exactly: NOT_FOUND",
     },
-    { role: "user" as const, content: `Passages:\n\n${sources}\n\nQuestion: ${question}` },
+    { role: "user" as const, content: `Passages:\n\n${sources}\n\n${earlier}Question: ${question}` },
   ];
 }
 
@@ -49,18 +51,18 @@ export function check(reply: string, count: number): { answer: string; cited: nu
   return { answer, cited: [...found].sort((a, b) => a - b) };
 }
 
-export async function generateStream(ai: Ai, question: string, passages: Chunk[]) {
+export async function generateStream(ai: Ai, question: string, passages: Chunk[], previous = "") {
   return (await ai.run(ANSWER_MODEL, {
-    messages: messages(question, passages),
+    messages: messages(question, passages, previous),
     max_tokens: 400,
     temperature: 0,
     stream: true,
   })) as unknown as ReadableStream<Uint8Array>;
 }
 
-export async function generate(ai: Ai, question: string, passages: Chunk[]): Promise<string> {
+export async function generate(ai: Ai, question: string, passages: Chunk[], previous = ""): Promise<string> {
   const out = (await ai.run(ANSWER_MODEL, {
-    messages: messages(question, passages),
+    messages: messages(question, passages, previous),
     max_tokens: 400,
     temperature: 0,
   })) as { response?: string };

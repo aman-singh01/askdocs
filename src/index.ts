@@ -1,8 +1,9 @@
 import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { check, generate, generateStream } from "./answer.ts";
+import { check, generate, generateStream, NOT_FOUND } from "./answer.ts";
 import type { Chunk } from "./chunk.ts";
 import chunks from "./chunks.json";
+import { cache, retry, spent } from "./reliable.ts";
 import { buildIndex } from "./search.ts";
 import { pieces } from "./stream.ts";
 import { type Env, fuse, vectorSearch } from "./vector.ts";
@@ -58,55 +59,115 @@ app.get("/api/corpus", (c) => {
   return c.json([...files].map(([file, passages]) => ({ file, passages })));
 });
 
-// Shared by both answer routes: returns an error reply, or the question.
-async function question(c: Context<{ Bindings: Bindings }>): Promise<Response | string> {
-  const q = (c.req.query("q") ?? "").trim();
-  if (!q || q.length > 300) return c.json({ error: "Send a question of 1 to 300 characters as ?q=" }, 400);
-  // Each answer spends from a small free allowance, so one visitor cannot use it all.
-  const who = c.req.header("cf-connecting-ip") ?? "unknown";
-  if (c.env.LIMIT && !(await c.env.LIMIT.limit({ key: who })).success) {
-    return c.json({ error: "Too many questions. Wait a minute and try again." }, 429);
-  }
-  return q;
-}
+// One passage in full, so a reader can check a citation without leaving the page.
+app.get("/api/passage", (c) => {
+  const chunk = byId.get(c.req.query("id") ?? "");
+  return chunk ? c.json({ heading: chunk.path, url: link(chunk), text: chunk.text }) : c.json({ error: "No such passage" }, 404);
+});
 
-const retrieve = async (env: Env, q: string) =>
-  (await vectorSearch(env, q, 5)).flatMap((m) => {
-    const chunk = byId.get(m.id);
-    return chunk ? [{ ...chunk, score: m.score }] : [];
-  });
 // The start of a passage without its Markdown marks, for the page's list of what search found.
 const excerpt = (text: string) =>
   text.replace(/^#+ .*$/gm, "").replace(/```\w*/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*>|]/g, "").replace(/-{3,}/g, "").replace(/\s+/g, " ").trim().slice(0, 220);
 const source = (chunk: Chunk, n: number) => ({ n, id: chunk.id, heading: chunk.path, url: link(chunk) });
-const UNAVAILABLE = "Answers are unavailable right now. /api/search still works.";
+const unavailable = (error: unknown) =>
+  spent(error)
+    ? "Today's free AI allowance is used up, so no answer can be written until 00:00 UTC."
+    : "An answer could not be written just now. Try again in a moment.";
 
-app.get("/api/ask", async (c) => {
-  const q = await question(c);
-  if (typeof q !== "string") return q;
+type Passage = Chunk & { score: number };
+type Saved = { found: object[]; answer: string; sources: object[]; mode: string };
+export const answers = cache<Saved>();
+
+// The five passages to answer from. If embedding search is down, keywords stand in, and the reply says so.
+async function retrieve(env: Env, q: string, previous: string): Promise<{ mode: string; passages: Passage[] }> {
+  const query = previous ? `${previous}\n${q}` : q;
+  const known = (hits: { id: string; score: number }[]) =>
+    hits.flatMap((hit) => {
+      const chunk = byId.get(hit.id);
+      return chunk ? [{ ...chunk, score: hit.score }] : [];
+    });
   try {
-    const passages = await retrieve(c.env, q);
-    const { answer, cited } = check(passages.length ? await generate(c.env.AI, q, passages) : "", passages.length);
-    return c.json({ answer, sources: cited.map((n) => source(passages[n - 1], n)) });
+    return { mode: "vector", passages: known(await vectorSearch(env, query, 5)) };
   } catch (error) {
     console.error(error);
-    return c.json({ error: UNAVAILABLE }, 503);
+    // Keyword scores are not similarities, so none is shown for them.
+    const passages = keywordSearch(query, 5).map((h) => ({ ...h.chunk, score: 0 }));
+    // With search down and no keyword match, "the docs do not answer this" would be a guess.
+    if (!passages.length) throw error;
+    return { mode: "keyword", passages };
+  }
+}
+
+const found = (passages: Passage[]) =>
+  passages.map((p, i) => ({ ...source(p, i + 1), score: p.score, excerpt: excerpt(p.text) }));
+
+function finish(reply: string, passages: Passage[], mode: string): Saved {
+  const { answer, cited } = check(reply, passages.length);
+  return { found: found(passages), answer, sources: cited.map((n) => source(passages[n - 1], n)), mode };
+}
+
+// Shared by both answer routes: an error reply, or the question with any saved answer to it.
+async function question(c: Context<{ Bindings: Bindings }>) {
+  const q = (c.req.query("q") ?? "").trim();
+  const previous = (c.req.query("prev") ?? "").trim();
+  if (!q || q.length > 300 || previous.length > 300) {
+    return c.json({ error: "Send a question of 1 to 300 characters as ?q=" }, 400);
+  }
+  const key = JSON.stringify([previous.toLowerCase(), q.toLowerCase().replace(/\s+/g, " ")]);
+  const saved = answers.get(key);
+  // Each answer spends from a small free allowance, so one visitor cannot use it all. A saved one costs nothing.
+  const who = c.req.header("cf-connecting-ip") ?? "unknown";
+  if (!saved && c.env.LIMIT && !(await c.env.LIMIT.limit({ key: who })).success) {
+    return c.json({ error: "Too many questions. Wait a minute and try again." }, 429);
+  }
+  return { q, previous, key, saved };
+}
+
+// Keyword stand-ins and refusals are not saved: the next try may do better.
+const keep = (key: string, result: Saved) => {
+  if (result.mode === "vector" && result.answer !== NOT_FOUND) answers.set(key, result);
+};
+
+app.get("/api/ask", async (c) => {
+  const asked = await question(c);
+  if (asked instanceof Response) return asked;
+  const { q, previous, key, saved } = asked;
+  if (saved) return c.json({ answer: saved.answer, sources: saved.sources, mode: saved.mode, saved: true });
+  let passages: Passage[] = [];
+  let mode = "vector";
+  try {
+    ({ mode, passages } = await retrieve(c.env, q, previous));
+    const reply = passages.length ? await retry(() => generate(c.env.AI, q, passages, previous), 30_000) : "";
+    const result = finish(reply, passages, mode);
+    keep(key, result);
+    return c.json({ answer: result.answer, sources: result.sources, mode });
+  } catch (error) {
+    console.error(error);
+    // No answer, but the closest sections are still of use.
+    return c.json({ error: unavailable(error), found: found(passages), mode }, 503);
   }
 });
 
 // The same answer as events: `found` with the passages search picked, `token` while it is written, then `done` with the checked answer and its sources.
 app.get("/api/ask/stream", async (c) => {
-  const q = await question(c);
-  if (typeof q !== "string") return q;
+  const asked = await question(c);
+  if (asked instanceof Response) return asked;
+  const { q, previous, key, saved } = asked;
   return streamSSE(c, async (stream) => {
     const send = (event: string, data: unknown) => stream.writeSSE({ event, data: JSON.stringify(data) });
     try {
-      const passages = await retrieve(c.env, q);
-      await send("found", passages.map((p, i) => ({ ...source(p, i + 1), score: p.score, excerpt: excerpt(p.text) })));
+      if (saved) {
+        await send("found", saved.found);
+        await send("done", { answer: saved.answer, sources: saved.sources, mode: saved.mode, saved: true });
+        return;
+      }
+      const { mode, passages } = await retrieve(c.env, q, previous);
+      await send("found", found(passages));
       let reply = "";
       let sent = 0;
       if (passages.length) {
-        for await (const piece of pieces(await generateStream(c.env.AI, q, passages))) {
+        const body = await retry(() => generateStream(c.env.AI, q, passages, previous), 20_000);
+        for await (const piece of pieces(body)) {
           reply += piece;
           // Hold text back while it could still turn out to be the NOT_FOUND marker.
           if ("NOT_FOUND".startsWith(reply.trim()) || reply.includes("NOT_FOUND")) continue;
@@ -114,11 +175,12 @@ app.get("/api/ask/stream", async (c) => {
           sent = reply.length;
         }
       }
-      const { answer, cited } = check(reply, passages.length);
-      await send("done", { answer, sources: cited.map((n) => source(passages[n - 1], n)) });
+      const result = finish(reply, passages, mode);
+      keep(key, result);
+      await send("done", { answer: result.answer, sources: result.sources, mode });
     } catch (error) {
       console.error(error);
-      await send("failed", { error: UNAVAILABLE });
+      await send("failed", { error: unavailable(error) });
     }
   });
 });

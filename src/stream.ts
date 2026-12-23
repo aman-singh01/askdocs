@@ -1,10 +1,13 @@
+import { within } from "./reliable.ts";
+
 // Turns the model's event stream into text pieces. Workers AI sends `response`; some models send OpenAI-style deltas.
-export async function* pieces(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+export async function* pieces(body: ReadableStream<Uint8Array>, idleMs = 15_000): AsyncGenerator<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   for (;;) {
-    const { done, value } = await reader.read();
+    // A stream that goes quiet is treated as failed rather than waited on for ever.
+    const { done, value } = await within(reader.read(), idleMs);
     buffer += done ? "\n" : decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop()!;

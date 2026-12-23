@@ -9,8 +9,11 @@ sections that answer it, with links. It runs as a Cloudflare Worker built with H
 
 A React page streams a short answer and shows its work: a map of all 155 passages lights up the five that search
 picked, marks the ones the answer cited, and lists each with its similarity score. The same answers are available from
-`/api/ask?q=` (JSON) and `/api/ask/stream?q=` (server-sent events: `token`, then `done` with the checked answer and
-its sources, or `failed`). `/api/search?q=` returns the passages alone.
+`/api/ask?q=` (JSON) and `/api/ask/stream?q=` (server-sent events: `found`, `token`, then `done` with the checked answer
+and its sources, or `failed`). `/api/search?q=` returns the passages alone and `/api/passage?id=` one passage in full.
+
+Each passage can be read in full on the page. A follow-up (`&prev=` the question it follows) is searched and answered
+together with that question. **Follow-ups have tests of the plumbing but no measure of answer quality yet.**
 
 ## Run it
 
@@ -20,6 +23,20 @@ npm run dev      # http://localhost:8787 ; needs a Cloudflare sign-in and the in
 npm test
 npm run eval
 ```
+
+## When something fails
+
+| What happens | What askdocs does |
+|---|---|
+| A model or index call fails or hangs | Waits a set time, then tries once more |
+| Embedding search is still down | Answers from keyword matches and says so; `mode` is `keyword` |
+| No answer can be written | Lists the closest sections anyway (`/api/ask` returns them with status 503) |
+| The daily free AI allowance is used up | Says so and when it returns (00:00 UTC), without retrying |
+| The answer stream goes quiet | Ends it with a message; unchecked text is removed from the page |
+| The same question is asked again | Serves the saved answer for up to an hour, using no allowance |
+
+Saved answers are held in memory by each Worker instance, so they are lost when it stops. The free allowance did run
+out on 23 December 2026, during a day of evaluation runs.
 
 ## How search was chosen
 
@@ -128,9 +145,6 @@ npm run eval -- https://your-worker.workers.dev
 
 A new index takes a few minutes before every query returns results. Passage ids are positions, so if the docs
 change, recreate the index rather than adding to it.
-
-If an AI call fails, for example when the daily free allowance is used up, the API answers with keyword search and
-says so in `mode`.
 
 ## Docs
 

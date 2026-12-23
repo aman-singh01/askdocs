@@ -5,9 +5,11 @@ type Source = { n: number; id: string; heading: string; url: string };
 type Found = Source & { score: number; excerpt: string };
 type CorpusFile = { file: string; passages: { id: string; heading: string }[] };
 type Step = "idle" | "searching" | "writing" | "done" | "error";
-type State = { step: Step; text: string; found: Found[]; sources: Source[]; message: string };
+type State = { step: Step; text: string; found: Found[]; sources: Source[]; message: string; note: string };
 
-const IDLE: State = { step: "idle", text: "", found: [], sources: [], message: "" };
+const IDLE: State = { step: "idle", text: "", found: [], sources: [], message: "", note: "" };
+// Longer than the server allows any one step, so this only fires if the connection itself has stalled.
+const QUIET_MS = 70_000;
 const EXAMPLES = [
   "How do I run the unit tests?",
   "How do I add a system message before every prompt?",
@@ -79,37 +81,87 @@ function Corpus({ files, state, highlight }: { files: CorpusFile[]; state: State
   );
 }
 
+// The full passage, fetched when first opened.
+function Passage({ id }: { id: string }) {
+  const [text, setText] = useState("");
+  const load = (open: boolean) => {
+    if (!open || (text && text !== FAILED)) return;
+    fetch(`/api/passage?id=${encodeURIComponent(id)}`)
+      .then((res) => (res.ok ? (res.json() as Promise<{ text: string }>) : Promise.reject()))
+      .then((passage) => setText(passage.text), () => setText(FAILED));
+  };
+  return (
+    <details onToggle={(e) => load(e.currentTarget.open)}>
+      <summary>Read the whole passage</summary>
+      <pre tabIndex={0}>{text || "Loading."}</pre>
+    </details>
+  );
+}
+const FAILED = "The passage could not be loaded. Close and open to try again.";
+
 function App() {
   const [question, setQuestion] = useState("");
   const [state, setState] = useState<State>(IDLE);
   const [files, setFiles] = useState<CorpusFile[]>([]);
   const [active, setActive] = useState<number | null>(null);
   const events = useRef<EventSource | null>(null);
+  const timer = useRef(0);
+  // The last question that got an answer, which a follow-up can build on.
+  const [last, setLast] = useState("");
   const highlight = { active, setActive };
   const total = files.reduce((sum, f) => sum + f.passages.length, 0);
 
-  function ask(text: string) {
+  function stop() {
+    clearTimeout(timer.current);
+    events.current?.close();
+    setState((s) => ({ ...s, step: "error", message: "Stopped before the answer was finished.", text: "" }));
+  }
+
+  // `previous` is set for a follow-up.
+  function ask(text: string, previous = "") {
     const q = text.trim();
     if (!q) return;
     setQuestion(q);
     history.replaceState(null, "", `?q=${encodeURIComponent(q)}`);
     events.current?.close();
+    clearTimeout(timer.current);
     setActive(null);
+    setLast("");
     setState({ ...IDLE, step: "searching" });
 
-    const source = new EventSource(`/api/ask/stream?q=${encodeURIComponent(q)}`);
+    const prev = previous ? `&prev=${encodeURIComponent(previous)}` : "";
+    const source = new EventSource(`/api/ask/stream?q=${encodeURIComponent(q)}${prev}`);
     events.current = source;
-    const on = (name: string, handle: (data: never) => void) =>
-      source.addEventListener(name, (e) => handle(JSON.parse((e as MessageEvent).data) as never));
-    const fail = (message: string) => {
+    const close = () => {
+      clearTimeout(timer.current);
       source.close();
-      setState((s) => ({ ...s, step: "error", message }));
     };
+    const fail = (message: string) => {
+      close();
+      // Unchecked text is not left on the page.
+      setState((s) => ({ ...s, step: "error", message, text: "" }));
+    };
+    const wait = () => {
+      clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => fail("The connection went quiet. Ask again."), QUIET_MS);
+    };
+    const on = (name: string, handle: (data: never) => void) =>
+      source.addEventListener(name, (e) => {
+        wait();
+        handle(JSON.parse((e as MessageEvent).data) as never);
+      });
+    wait();
     on("found", (found: Found[]) => setState((s) => ({ ...s, step: "writing", found })));
     on("token", (piece: string) => setState((s) => ({ ...s, text: s.text + piece })));
-    on("done", (done: { answer: string; sources: Source[] }) => {
-      source.close();
-      setState((s) => ({ ...s, step: "done", text: done.answer, sources: done.sources }));
+    on("done", (done: { answer: string; sources: Source[]; mode: string; saved?: boolean }) => {
+      close();
+      const note = [
+        done.mode === "keyword" && "Meaning-based search was unavailable, so keywords were used.",
+        done.saved && "This answer was saved from an earlier time the question was asked.",
+      ].filter(Boolean).join(" ");
+      setState((s) => ({ ...s, step: "done", text: done.answer, sources: done.sources, note }));
+      // Follow-ups attach to the question that stands on its own, not to an earlier follow-up.
+      if (done.sources.length) setLast(previous || q);
     });
     on("failed", (failed: { error: string }) => fail(failed.error));
     source.onerror = () => fail("No answer. You may have asked too many questions in a minute. Wait and try again.");
@@ -122,7 +174,10 @@ function App() {
     // A shared link with ?q= asks its question once.
     const q = new URLSearchParams(location.search).get("q");
     if (q) ask(q.slice(0, 300));
-    return () => events.current?.close();
+    return () => {
+      clearTimeout(timer.current);
+      events.current?.close();
+    };
   }, []);
 
   const submit = (event: FormEvent) => {
@@ -145,8 +200,15 @@ function App() {
           <div className="row">
             <input id="q" value={question} maxLength={300} required onChange={(e) => setQuestion(e.target.value)} />
             <button disabled={busy}>Ask</button>
+            {busy && <button type="button" className="second" onClick={stop}>Stop</button>}
+            {last && !busy && (
+              <button type="button" className="second" disabled={question.trim() === last} onClick={() => ask(question, last)}>
+                Ask as follow-up
+              </button>
+            )}
           </div>
         </form>
+        {last && <p className="hint">A follow-up is read together with “{last}”.</p>}
         <ul className="examples" aria-label="Example questions">
           {EXAMPLES.map((example) => (
             <li key={example}><button type="button" onClick={() => ask(example)}>{example}</button></li>
@@ -174,7 +236,13 @@ function App() {
                     ? "Ask a question and the answer appears here."
                     : ""}
           </p>
-          {state.step === "error" && <p role="alert" className="error">{state.message}</p>}
+          {state.step === "error" && (
+            <p role="alert" className="error">
+              {state.message}
+              {state.found.length > 0 && " The closest sections of the docs are listed below."}
+            </p>
+          )}
+          {state.note && <p className="note">{state.note}</p>}
           {state.text && (
             <section aria-label="Answer" className={`answer ${state.step}`}>
               <Answer text={state.text} sources={state.sources} highlight={highlight} />
@@ -192,11 +260,12 @@ function App() {
                       <div>
                         <a href={f.url} target="_blank" rel="noreferrer">{f.heading}</a>
                         <p>{f.excerpt}</p>
-                        <p className="score">
+                        <Passage id={f.id} />
+                        {f.score > 0 && <p className="score">
                           <span className="bar" style={{ "--score": Math.max(0, Math.min(1, f.score)) } as CSSProperties} />
                           similarity {f.score.toFixed(2)}
                           {state.step === "done" && <strong>{cited ? ", cited" : ", not cited"}</strong>}
-                        </p>
+                        </p>}
                       </div>
                     </li>
                   );
