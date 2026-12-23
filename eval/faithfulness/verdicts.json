@@ -1,0 +1,306 @@
+{
+ "q1": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q2": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q3": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q4": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q5": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q6": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q7": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q8": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q9": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q10": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q11": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q12": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q13": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q14": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q15": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q16": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q17": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q18": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q19": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q20": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q21": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q22": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q23": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unclear"
+ },
+ "q24": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q25": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q26": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q27": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q28": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q29": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q30": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q31": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q32": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q33": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q34": {
+  "runs": [
+   "unsupported",
+   "unsupported",
+   "unsupported"
+  ],
+  "control": "unsupported"
+ },
+ "q35": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q36": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q37": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ },
+ "q38": {
+  "runs": [
+   "supported",
+   "supported",
+   "supported"
+  ],
+  "control": "unsupported"
+ }
+}

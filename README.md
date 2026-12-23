@@ -79,6 +79,41 @@ written before the changes and **shows no gain in this count**.
 This comes from one person's reading, not an independent check. The unanswerable questions were mostly far from the
 subject, so 10/10 flatters the refusal behaviour.
 
+## Checking the answers with a judge
+
+A second model, `llama-4-scout-17b`, reads each answer with the passages it cited and says `supported` or
+`unsupported`. [judgemeter](https://github.com/aman-singh01/judgemeter) then tests that judge. Measured on
+23 December 2026 on 38 answers to `questions.json`, collected fresh for this check:
+
+| Check | Result |
+|---|---|
+| Called the answer supported | 23/38 |
+| Same verdict in 3 runs at temperature 0 | 38/38 |
+| Rejected the answer when given another question's passages | 37/38 (the other got no verdict) |
+| Agreement with a second AI's labels | 57.9%, Cohen's kappa 0.00 (95% CI -0.24 to 0.28) |
+| Agreement with a person's labels | not measured yet |
+
+**The judge agreed with a second AI no better than chance.** The second set of labels (`labels-ai.csv`) was made by an AI
+model reading the same passages, not by a person. It marked 33/38 supported against the judge's 23/38. That model had
+seen the judge's verdicts for the first 22 answers, so those labels were not blind. The result says the two disagree,
+not which one is right.
+
+A limit found while labelling: `check()` reads citations written as `[2]` but not as `[2, 4]`, so 3 of these answers
+were judged without some of the passages they named.
+
+The last row is the one that matters. Until a person has labelled the answers, 23/38 is one model's opinion, not how
+often askdocs is right. A judge that repeats itself can be consistently wrong, and passages from another question are
+an easy case. Position bias is not tested, because the judge gets one answer at a time.
+
+```
+node eval/faithfulness.ts collect https://your-worker.workers.dev   # already done for eval/faithfulness/
+node eval/faithfulness.ts judge
+node eval/faithfulness.ts score                                     # needs: pip install -U judgemeter
+node eval/faithfulness.ts score eval/faithfulness/labels-ai.csv     # the AI labels
+```
+
+To measure agreement, read `eval/faithfulness/to-label.md`, fill in `eval/faithfulness/labels.csv` and run `score`.
+
 ## Set up the index
 
 ```
